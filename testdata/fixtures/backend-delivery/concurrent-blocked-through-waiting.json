@@ -1,0 +1,273 @@
+{
+  "name": "backend-delivery/concurrent-blocked-through-waiting",
+  "tier": "backend",
+  "description": "A request that is still waiting to start blocks its keys too (wire.md section 9, Starting a request: unresolved includes waiting). maxInFlight 2. Calls: A, a track for user-1 on device P0Z4 (keys {user-1}); B, identify(user-1) on device H2J4 (keys {user-1, device H2J4}); C, an anonymous track on device H2J4 (keys {device H2J4}); E, a track for user-3 (keys {user-3}). The flush starts A; B waits for A (user-1); C waits for B (device H2J4), although B has not started; E starts. When A is answered B starts, and C starts only when B is answered. Attempt order A, E, B, C. Catches: an SDK that blocks a key only while a request holding it is in flight or pending (a map of busy keys: C starts second, before E); an SDK that keys identify by its user alone (C starts second); an SDK that ignores keys; a serial SDK.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      65,
+      240,
+      92,
+      84,
+      69,
+      122,
+      183,
+      114,
+      25,
+      17,
+      108,
+      9,
+      53,
+      231,
+      86,
+      128,
+      150,
+      52,
+      72,
+      22,
+      77,
+      210,
+      112,
+      230,
+      196,
+      151,
+      137,
+      156,
+      207,
+      118,
+      196,
+      245,
+      119,
+      84,
+      116,
+      248,
+      133,
+      171,
+      124,
+      246
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+      "userId": ""
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    },
+    "delivery": {
+      "retryMaxAttempts": 1,
+      "retryMaxDelayMs": 5000,
+      "maxInFlight": 2
+    },
+    "responses": []
+  },
+  "calls": [
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened",
+        "props": {},
+        "options": {
+          "deviceId": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "userId": "user-1"
+        }
+      }
+    },
+    {
+      "verb": "identify",
+      "args": {
+        "userId": "user-1"
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened"
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened",
+        "props": {},
+        "options": {
+          "deviceId": "MTc4OTk5OTkwNzoxNzg5OTk5OTU3Om81cDZhN3M4ZDlmMGcxaDI=",
+          "userId": "user-3"
+        }
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "u": "user-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-71f0-9c54-457ab7721911",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNzoxNzg5OTk5OTU3Om81cDZhN3M4ZDlmMGcxaDI=",
+          "u": "user-3",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-74f5-b754-74f885ab7cf6",
+              "sq": 3,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "identify_api"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "u": "user-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-7c09-b5e7-568096344816",
+          "ts": 1790000000000
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7dd2-b0e6-c497899ccf76",
+              "sq": 2,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 1003,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ],
+    "flushes": [
+      {
+        "sent": 4,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 0
+      }
+    ],
+    "inFlight": [
+      2,
+      2,
+      1,
+      1
+    ]
+  }
+}

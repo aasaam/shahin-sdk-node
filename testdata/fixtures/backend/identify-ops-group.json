@@ -1,0 +1,102 @@
+{
+  "name": "backend/identify-ops-group",
+  "tier": "backend",
+  "description": "groupIdentify with operators and no traits: op without tr, g holding the one target. u is omitted because given.identity.userId is empty.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      44,
+      7,
+      190,
+      213,
+      66,
+      18,
+      99,
+      251,
+      3,
+      120
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+      "userId": ""
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    }
+  },
+  "calls": [
+    {
+      "verb": "groupIdentify",
+      "args": {
+        "type": "company",
+        "id": "acme",
+        "ops": {
+          "add": {
+            "seats": 5
+          },
+          "union": {
+            "plans": [
+              "pro"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "group_identify_api"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+          "g": {
+            "company": "acme"
+          },
+          "op": {
+            "add": {
+              "seats": 5
+            },
+            "union": {
+              "plans": [
+                "pro"
+              ]
+            }
+          },
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-7c07-bed5-421263fb0378",
+          "ts": 1790000000000
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 1103,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ]
+  }
+}

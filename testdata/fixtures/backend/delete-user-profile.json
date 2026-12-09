@@ -1,0 +1,85 @@
+{
+  "name": "backend/delete-user-profile",
+  "tier": "backend",
+  "description": "deleteUserProfile (backend only, wire.md §4b) sends m=user_delete with u, the request-level id and ts, and ar; no tr, no op, no g. A blank user id drops the call and draws no random bytes. The collector accepts it only from a verified request.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      5,
+      250,
+      129,
+      64,
+      32,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+      "userId": ""
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    }
+  },
+  "calls": [
+    {
+      "verb": "deleteUserProfile",
+      "args": {
+        "userId": "   "
+      }
+    },
+    {
+      "verb": "deleteUserProfile",
+      "args": {
+        "userId": "user-42"
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "user_delete"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+          "u": "user-42",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-75fa-8140-201008040201",
+          "ts": 1790000000000
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 1023,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ]
+  }
+}

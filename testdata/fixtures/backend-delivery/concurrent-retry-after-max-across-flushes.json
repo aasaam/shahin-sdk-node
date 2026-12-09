@@ -1,0 +1,393 @@
+{
+  "name": "backend-delivery/concurrent-retry-after-max-across-flushes",
+  "tier": "backend",
+  "description": "The client hold is the MAX of all live Retry-After deadlines, a pending request's deadline included, and it holds new keys in the next flush too (wire.md section 9, Retry-After). maxInFlight 2, retryMaxAttempts 1, retryMaxDelayMs 5000. Flush 1: A1 (user-1) gets a 429 with retry-after 4 (deadline +4000), then B1 (user-2) a 429 with retry-after 1 (deadline +1000): the later answer is the shorter one. Both are pending; nothing else is startable, so nothing waits (pending 2). C1 (user-3, a new key) is tracked at +0 and flush 2 builds it. Flush 2 waits once, to +4000, then starts A1 and B1 (queue order); C1 starts when A1 is answered. D1 (user-1) is then tracked at +4000 and sent by flush 3 with c_t 1790000004. Catches: an SDK whose hold is the latest deadline (+1000: D1 at +1000); an SDK whose deadline holds only its own request (C1 starts first, at once); an SDK that ignores Retry-After (D1 at +0).",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      49,
+      83,
+      212,
+      218,
+      101,
+      4,
+      134,
+      179,
+      48,
+      36,
+      115,
+      113,
+      105,
+      163,
+      114,
+      40,
+      152,
+      97,
+      197,
+      61,
+      45,
+      83,
+      58,
+      188,
+      162,
+      68,
+      96,
+      16,
+      234,
+      188,
+      205,
+      103,
+      202,
+      34,
+      92,
+      75,
+      112,
+      68,
+      188,
+      132
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+      "userId": "user-1"
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    },
+    "delivery": {
+      "retryMaxAttempts": 1,
+      "retryMaxDelayMs": 5000,
+      "maxInFlight": 2
+    },
+    "responses": [
+      {
+        "status": 429,
+        "headers": {
+          "retry-after": "4"
+        }
+      },
+      {
+        "status": 429,
+        "headers": {
+          "retry-after": "1"
+        }
+      }
+    ]
+  },
+  "calls": [
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened"
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened",
+        "props": {},
+        "options": {
+          "deviceId": "MTc4OTk5OTkwNjoxNzg5OTk5OTU2OnE3dzhlOXIwdDF5MnUzaTQ=",
+          "userId": "user-2"
+        }
+      }
+    },
+    {
+      "verb": "flush"
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened",
+        "props": {},
+        "options": {
+          "deviceId": "MTc4OTk5OTkwNzoxNzg5OTk5OTU3Om81cDZhN3M4ZDlmMGcxaDI=",
+          "userId": "user-3"
+        }
+      }
+    },
+    {
+      "verb": "flush"
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_closed"
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+          "u": "user-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7153-94da-650486b33024",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNjoxNzg5OTk5OTU2OnE3dzhlOXIwdDF5MnUzaTQ=",
+          "u": "user-2",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7371-a9a3-72289861c53d",
+              "sq": 2,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+          "u": "user-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7153-94da-650486b33024",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNjoxNzg5OTk5OTU2OnE3dzhlOXIwdDF5MnUzaTQ=",
+          "u": "user-2",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7371-a9a3-72289861c53d",
+              "sq": 2,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNzoxNzg5OTk5OTU3Om81cDZhN3M4ZDlmMGcxaDI=",
+          "u": "user-3",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7d53-babc-a2446010eabc",
+              "sq": 3,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+          "u": "user-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000004
+          },
+          "en": [
+            {
+              "n": "page_closed",
+              "pr": {},
+              "id": "01a0c450-7ba0-7d67-8a22-5c4b7044bc84",
+              "sq": 4,
+              "ts": 1790000004000
+            }
+          ]
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ],
+    "flushes": [
+      {
+        "sent": 0,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 2
+      },
+      {
+        "sent": 3,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 0
+      },
+      {
+        "sent": 1,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 0
+      }
+    ],
+    "inFlight": [
+      2,
+      1,
+      2,
+      2,
+      1,
+      1
+    ]
+  }
+}

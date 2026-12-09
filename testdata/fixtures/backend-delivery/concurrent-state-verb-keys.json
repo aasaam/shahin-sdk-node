@@ -1,0 +1,504 @@
+{
+  "name": "backend-delivery/concurrent-state-verb-keys",
+  "tier": "backend",
+  "description": "The keys of the state verbs (wire.md section 9, Ordering keys). maxInFlight 4, retryMaxAttempts 1. Every state verb carries the client's device H2J4 in cid_std. Calls: R0, an anonymous track on device H2J4 (keys {device H2J4}); R1, a track for user-42 on another device ({user-42}); R2, deleteGroupProfile(company acme) ({group acme}); R3, groupLink(user-42, company beta) ({user-42, group beta}); R4, groupUnlink(user-7, company acme) ({user-7, group acme}); R5, deleteUserProfile(user-9) ({user-9}: no device key). Flush 1 starts R0, R1, R2 and R5 (4 in flight); R3 waits for R1 (user-42) and R4 for R2 (group acme). R0, R1 and R2 get a 503 and are pending; R5 is sent. Flush 1: sent 1, pending 5. Flush 2: R0, R1 and R2 start; R3 starts when R1 is answered, R4 when R2 is. Catches: groupLink/groupUnlink keyed by the group only (R3 starts in flush 1); keyed by the user only (R4 starts in flush 1); deleteUserProfile keyed by its device too (R5 waits for R0: flush 1 sends nothing); deleteGroupProfile keyed by its device too (R2 waits for R0); an SDK that ignores keys; a serial SDK.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      237,
+      141,
+      203,
+      213,
+      243,
+      211,
+      194,
+      155,
+      96,
+      198,
+      93,
+      17,
+      97,
+      17,
+      160,
+      90,
+      159,
+      37,
+      102,
+      97,
+      44,
+      176,
+      46,
+      185,
+      40,
+      222,
+      169,
+      53,
+      55,
+      82,
+      4,
+      71,
+      163,
+      227,
+      245,
+      25,
+      80,
+      23,
+      135,
+      109,
+      99,
+      96,
+      166,
+      53,
+      177,
+      24,
+      106,
+      242,
+      233,
+      62,
+      36,
+      205,
+      130,
+      238,
+      41,
+      118,
+      99,
+      162,
+      96,
+      192
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+      "userId": ""
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    },
+    "delivery": {
+      "retryMaxAttempts": 1,
+      "retryMaxDelayMs": 5000,
+      "maxInFlight": 4
+    },
+    "responses": [
+      {
+        "status": 503
+      },
+      {
+        "status": 503
+      },
+      {
+        "status": 503
+      },
+      {
+        "status": 200
+      }
+    ]
+  },
+  "calls": [
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened"
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened",
+        "props": {},
+        "options": {
+          "deviceId": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "userId": "user-42"
+        }
+      }
+    },
+    {
+      "verb": "deleteGroupProfile",
+      "args": {
+        "type": "company",
+        "id": "acme"
+      }
+    },
+    {
+      "verb": "groupLink",
+      "args": {
+        "userId": "user-42",
+        "type": "company",
+        "id": "beta"
+      }
+    },
+    {
+      "verb": "groupUnlink",
+      "args": {
+        "userId": "user-7",
+        "type": "company",
+        "id": "acme"
+      }
+    },
+    {
+      "verb": "deleteUserProfile",
+      "args": {
+        "userId": "user-9"
+      }
+    },
+    {
+      "verb": "flush"
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7d8d-8bd5-f3d3c29b60c6",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "u": "user-42",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7d11-a111-a05a9f256661",
+              "sq": 2,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "group_delete"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "g": {
+            "company": "acme"
+          },
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-7cb0-aeb9-28dea9353752",
+          "ts": 1790000000000
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "user_delete"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "u": "user-9",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-74cd-82ee-297663a260c0",
+          "ts": 1790000000000
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7d8d-8bd5-f3d3c29b60c6",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "u": "user-42",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7d11-a111-a05a9f256661",
+              "sq": 2,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "group_delete"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "g": {
+            "company": "acme"
+          },
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-7cb0-aeb9-28dea9353752",
+          "ts": 1790000000000
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "group_link"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "u": "user-42",
+          "g": {
+            "company": "beta"
+          },
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-7447-a3e3-f5195017876d",
+          "ts": 1790000000000
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "group_unlink"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "u": "user-7",
+          "g": {
+            "company": "acme"
+          },
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-7360-a635-b1186af2e93e",
+          "ts": 1790000000000
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 1123,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 1023,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 1123,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 1203,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 1213,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ],
+    "flushes": [
+      {
+        "sent": 1,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 5
+      },
+      {
+        "sent": 5,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 0
+      }
+    ],
+    "inFlight": [
+      4,
+      3,
+      2,
+      1,
+      3,
+      2,
+      2,
+      2,
+      1
+    ]
+  }
+}

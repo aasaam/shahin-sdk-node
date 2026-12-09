@@ -1,0 +1,2850 @@
+{
+  "description": "Shared trait-path vectors for the collector's trait rules (wire spec, section 4a). 'normalise': the key/path normalisation (each dot-segment Go strings.TrimSpace + strings.ToLower). 'cases': whether the collector accepts tr and op as given here, decoded the way it decodes them; every SDK's validator must agree. A refused case's 'detail' is a substring of the collector's reason. The unset list cap is pinned here (100 and 101 paths), and so are the 1 KiB value and 16 KiB total caps where numbers decide them: the collector decodes every JSON number to a float64 and measures it as Go writes it (in full unless its magnitude is below 1e-6 or at least 1e21, then in exponent form; shortest digits), so an integer above 2^53 counts as its float64. The other count caps (100 written paths across tr and op, 1000 visited leaves, a plain 16 KiB total) are pinned by each SDK's own tests, as literal vectors would be large. op {} is not a vector: no SDK sends it.",
+  "normalise": [
+    {
+      "name": "every dot-segment is trimmed and lower-cased",
+      "in": "Address . City",
+      "out": "address.city"
+    },
+    {
+      "name": "Go trims U+0085 NEXT LINE (JS trim() does not)",
+      "in": "\u0085Plan\u0085",
+      "out": "plan"
+    },
+    {
+      "name": "Go keeps U+FEFF BOM (JS trim() strips it)",
+      "in": "\ufeffplan",
+      "out": "\ufeffplan"
+    },
+    {
+      "name": "NO-BREAK SPACE and IDEOGRAPHIC SPACE are trimmed",
+      "in": "\u00a0Plan\u3000",
+      "out": "plan"
+    },
+    {
+      "name": "OGHAM and MEDIUM MATHEMATICAL SPACE are trimmed",
+      "in": "\u1680x\u205f",
+      "out": "x"
+    },
+    {
+      "name": "NARROW NO-BREAK SPACE is trimmed",
+      "in": "x\u202f",
+      "out": "x"
+    },
+    {
+      "name": "ZERO WIDTH SPACE is not a space",
+      "in": "a\u200bb",
+      "out": "a\u200bb"
+    },
+    {
+      "name": "MONGOLIAN VOWEL SEPARATOR is not a space",
+      "in": "\u180ex",
+      "out": "\u180ex"
+    },
+    {
+      "name": "LINE SEPARATOR is trimmed; KELVIN SIGN lowers to k",
+      "in": "\u2028Kelvin\u212a",
+      "out": "kelvink"
+    },
+    {
+      "name": "U+0130 lowers to i alone (JS toLowerCase gives i + U+0307)",
+      "in": "\u0130stanbul",
+      "out": "istanbul"
+    },
+    {
+      "name": "no final sigma (JS toLowerCase gives U+03C2 at a word end)",
+      "in": "\u039f\u0394\u039f\u03a3",
+      "out": "\u03bf\u03b4\u03bf\u03c3"
+    },
+    {
+      "name": "KELVIN SIGN lowers to ASCII k",
+      "in": "\u212a",
+      "out": "k"
+    },
+    {
+      "name": "OHM SIGN lowers to omega",
+      "in": "\u2126",
+      "out": "\u03c9"
+    },
+    {
+      "name": "U+023A lowers to a 3-byte letter",
+      "in": "\u023a",
+      "out": "\u2c65"
+    },
+    {
+      "name": "CAPITAL SHARP S lowers to sharp s",
+      "in": "\u1e9e",
+      "out": "\u00df"
+    },
+    {
+      "name": "ROMAN NUMERAL TWELVE lowers",
+      "in": "\u216b",
+      "out": "\u217b"
+    },
+    {
+      "name": "CIRCLED LATIN CAPITAL A lowers",
+      "in": "\u24b6",
+      "out": "\u24d0"
+    },
+    {
+      "name": "a titlecase letter lowers",
+      "in": "\u01c5",
+      "out": "\u01c6"
+    },
+    {
+      "name": "CHEROKEE A lowers",
+      "in": "\u13a0",
+      "out": "\uab70"
+    },
+    {
+      "name": "GEORGIAN MTAVRULI AN lowers",
+      "in": "\u1c90",
+      "out": "\u10d0"
+    },
+    {
+      "name": "Latin-1 letters lower",
+      "in": "\u00c9t\u00c9",
+      "out": "\u00e9t\u00e9"
+    },
+    {
+      "name": "an astral letter lowers (DESERET)",
+      "in": "\ud801\udc00",
+      "out": "\ud801\udc28"
+    },
+    {
+      "name": "Persian has no case",
+      "in": "\u0646\u0627\u0645 \u06a9\u0627\u0631\u0628\u0631",
+      "out": "\u0646\u0627\u0645 \u06a9\u0627\u0631\u0628\u0631"
+    },
+    {
+      "name": "segments are trimmed one by one",
+      "in": " Nested . \u0130 ",
+      "out": "nested.i"
+    },
+    {
+      "name": "an interior VERTICAL TAB stays",
+      "in": "A\u000bB",
+      "out": "a\u000bb"
+    }
+  ],
+  "cases": [
+    {
+      "name": "no tr and no op",
+      "valid": true
+    },
+    {
+      "name": "op null is absent",
+      "tr": {
+        "plan": "pro"
+      },
+      "op": null,
+      "valid": true
+    },
+    {
+      "name": "the wire spec 4a example",
+      "tr": {
+        "plan": "pro"
+      },
+      "op": {
+        "setOnce": {
+          "signup_source": "ads"
+        },
+        "add": {
+          "orders": 1,
+          "ltv": 249000
+        },
+        "append": {
+          "tags": "vip"
+        },
+        "union": {
+          "cats": [
+            "books",
+            "toys"
+          ]
+        },
+        "remove": {
+          "flags": "trial"
+        },
+        "unset": [
+          "trial_ends_at"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "nested mixed-case tr keys",
+      "tr": {
+        "Address": {
+          "City": "Tehran",
+          "Zip": "1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "$ inside a path is allowed (nested key)",
+      "tr": {
+        "a": {
+          "$b": 1
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "$ inside a path is allowed (op path)",
+      "op": {
+        "add": {
+          "a.$b": 1
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "null and {} leaves are dropped",
+      "tr": {
+        "email": null,
+        "plan": "pro",
+        "x": {}
+      },
+      "valid": true
+    },
+    {
+      "name": "a dropped leaf takes no part in the one-path rule",
+      "tr": {
+        "a": null
+      },
+      "op": {
+        "unset": [
+          "a"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "a dropped leaf key is still validated ($)",
+      "tr": {
+        "$x": null
+      },
+      "valid": false,
+      "detail": "trait path starts with the reserved $"
+    },
+    {
+      "name": "a dropped leaf key still collides",
+      "tr": {
+        "A": null,
+        "a": 1
+      },
+      "valid": false,
+      "detail": "duplicate trait key after normalization"
+    },
+    {
+      "name": "setOnce null operand is dropped",
+      "op": {
+        "setOnce": {
+          "x": null
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "arrays are never entered",
+      "tr": {
+        "tags": [
+          null,
+          {
+            "A": 1,
+            "a": 2
+          },
+          [
+            1
+          ]
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "addr and address are not prefixes",
+      "tr": {
+        "addr": 1
+      },
+      "op": {
+        "unset": [
+          "address"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "prefix is by segment, not by sort order",
+      "tr": {
+        "a": 1,
+        "a-b": 2
+      },
+      "op": {
+        "add": {
+          "a.b": 1
+        }
+      },
+      "valid": false,
+      "detail": "path conflict"
+    },
+    {
+      "name": "tr object vs unset of its parent",
+      "tr": {
+        "address": {
+          "city": "x"
+        }
+      },
+      "op": {
+        "unset": [
+          "address"
+        ]
+      },
+      "valid": false,
+      "detail": "path conflict"
+    },
+    {
+      "name": "mixed-case nested tr key vs op path",
+      "tr": {
+        "Address": {
+          "City": "x"
+        }
+      },
+      "op": {
+        "unset": [
+          "address.city"
+        ]
+      },
+      "valid": false,
+      "detail": "path conflict"
+    },
+    {
+      "name": "one path in two operators",
+      "op": {
+        "append": {
+          "tags": "vip"
+        },
+        "remove": {
+          "tags": "trial"
+        }
+      },
+      "valid": false,
+      "detail": "path conflict"
+    },
+    {
+      "name": "two keys of one operator equal after normalisation",
+      "op": {
+        "add": {
+          "Orders": 1,
+          "orders": 2
+        }
+      },
+      "valid": false,
+      "detail": "path conflict"
+    },
+    {
+      "name": "dotted tr key vs nested tr key",
+      "tr": {
+        "a.b": 1,
+        "a": {
+          "b": 2
+        }
+      },
+      "valid": false,
+      "detail": "path conflict"
+    },
+    {
+      "name": "tr key vs setOnce path differing in case",
+      "tr": {
+        "plan": 1
+      },
+      "op": {
+        "setOnce": {
+          "Plan": 2
+        }
+      },
+      "valid": false,
+      "detail": "path conflict"
+    },
+    {
+      "name": "$-leading tr key",
+      "tr": {
+        "$email": "a@example.com"
+      },
+      "valid": false,
+      "detail": "trait path starts with the reserved $"
+    },
+    {
+      "name": "$-leading op path",
+      "op": {
+        "add": {
+          "$x": 1
+        }
+      },
+      "valid": false,
+      "detail": "trait path starts with the reserved $"
+    },
+    {
+      "name": "$-leading unset path",
+      "op": {
+        "unset": [
+          "$ts"
+        ]
+      },
+      "valid": false,
+      "detail": "trait path starts with the reserved $"
+    },
+    {
+      "name": "trailing empty segment",
+      "tr": {
+        "a.": 1
+      },
+      "valid": false,
+      "detail": "trait path has an empty segment"
+    },
+    {
+      "name": "leading empty segment",
+      "tr": {
+        ".a": 1
+      },
+      "valid": false,
+      "detail": "trait path has an empty segment"
+    },
+    {
+      "name": "inner empty segment in unset",
+      "op": {
+        "unset": [
+          "a..b"
+        ]
+      },
+      "valid": false,
+      "detail": "trait path has an empty segment"
+    },
+    {
+      "name": "empty segment in a nested key",
+      "tr": {
+        "x": {
+          "a.": 1
+        }
+      },
+      "valid": false,
+      "detail": "trait path has an empty segment"
+    },
+    {
+      "name": "blank tr key",
+      "tr": {
+        "  ": 1
+      },
+      "valid": false,
+      "detail": "empty trait key"
+    },
+    {
+      "name": "empty nested key",
+      "tr": {
+        "x": {
+          "": 1
+        }
+      },
+      "valid": false,
+      "detail": "empty trait key"
+    },
+    {
+      "name": "a key that is one dot after trimming",
+      "tr": {
+        " . ": 1
+      },
+      "valid": false,
+      "detail": "trait path has an empty segment"
+    },
+    {
+      "name": "unknown operator",
+      "op": {
+        "increment": {
+          "x": 1
+        }
+      },
+      "valid": false,
+      "detail": "unknown trait operator"
+    },
+    {
+      "name": "operator names are exact-case",
+      "op": {
+        "SetOnce": {
+          "x": 1
+        }
+      },
+      "valid": false,
+      "detail": "unknown trait operator"
+    },
+    {
+      "name": "empty operator object",
+      "op": {
+        "add": {}
+      },
+      "valid": false,
+      "detail": "add must be a non-empty object"
+    },
+    {
+      "name": "empty unset",
+      "op": {
+        "unset": []
+      },
+      "valid": false,
+      "detail": "unset must be a non-empty array of paths"
+    },
+    {
+      "name": "add of a string",
+      "op": {
+        "add": {
+          "x": "1"
+        }
+      },
+      "valid": false,
+      "detail": "add operand is not a number"
+    },
+    {
+      "name": "add of null",
+      "op": {
+        "add": {
+          "x": null
+        }
+      },
+      "valid": false,
+      "detail": "add operand is not a number"
+    },
+    {
+      "name": "add of a bool",
+      "op": {
+        "add": {
+          "x": true
+        }
+      },
+      "valid": false,
+      "detail": "add operand is not a number"
+    },
+    {
+      "name": "append of an empty array",
+      "op": {
+        "append": {
+          "x": []
+        }
+      },
+      "valid": false,
+      "detail": "operand is not a scalar or a non-empty array of scalars"
+    },
+    {
+      "name": "append of a nested array",
+      "op": {
+        "append": {
+          "x": [
+            1,
+            [
+              2
+            ]
+          ]
+        }
+      },
+      "valid": false,
+      "detail": "operand array holds a non-scalar"
+    },
+    {
+      "name": "append of an object",
+      "op": {
+        "append": {
+          "x": {
+            "a": 1
+          }
+        }
+      },
+      "valid": false,
+      "detail": "operand is not a scalar or a non-empty array of scalars"
+    },
+    {
+      "name": "append of null",
+      "op": {
+        "append": {
+          "x": null
+        }
+      },
+      "valid": false,
+      "detail": "operand is not a scalar or a non-empty array of scalars"
+    },
+    {
+      "name": "union of an array holding null",
+      "op": {
+        "union": {
+          "x": [
+            null
+          ]
+        }
+      },
+      "valid": false,
+      "detail": "operand array holds a non-scalar"
+    },
+    {
+      "name": "remove of mixed scalars",
+      "op": {
+        "remove": {
+          "x": [
+            1,
+            "1",
+            true
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "unset of a string",
+      "op": {
+        "unset": "a"
+      },
+      "valid": false,
+      "detail": "unset must be a non-empty array of paths"
+    },
+    {
+      "name": "unset of a number",
+      "op": {
+        "unset": [
+          1
+        ]
+      },
+      "valid": false,
+      "detail": "unset holds a non-string path"
+    },
+    {
+      "name": "__proto__ and constructor are plain keys",
+      "tr": {
+        "__proto__": 1,
+        "constructor": 2
+      },
+      "valid": true
+    },
+    {
+      "name": "path of exactly 256 bytes",
+      "tr": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1
+      },
+      "valid": true
+    },
+    {
+      "name": "path of 257 bytes",
+      "tr": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1
+      },
+      "valid": false,
+      "detail": "trait path over 256 bytes"
+    },
+    {
+      "name": "nested path of exactly 256 bytes",
+      "tr": {
+        "a": {
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "nested path of 257 bytes",
+      "tr": {
+        "a": {
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1
+        }
+      },
+      "valid": false,
+      "detail": "trait path over 256 bytes"
+    },
+    {
+      "name": "U+0130 + 255 a: 257 bytes as sent, 256 once lowered",
+      "tr": {
+        "\u0130aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1
+      },
+      "valid": true
+    },
+    {
+      "name": "U+023A + 254 a: 256 bytes as sent, 257 once lowered",
+      "tr": {
+        "\u023aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1
+      },
+      "valid": false,
+      "detail": "trait path over 256 bytes"
+    },
+    {
+      "name": "KELVIN + 255 a: 258 bytes as sent, 256 once lowered",
+      "tr": {
+        "\u212aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1
+      },
+      "valid": true
+    },
+    {
+      "name": "value of exactly 1024 bytes",
+      "tr": {
+        "q": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "valid": true
+    },
+    {
+      "name": "value of 1025 bytes",
+      "tr": {
+        "q": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "valid": false,
+      "detail": "trait value over 1KB"
+    },
+    {
+      "name": "< costs 6 bytes: 170 fit",
+      "tr": {
+        "q": "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<"
+      },
+      "valid": true
+    },
+    {
+      "name": "< costs 6 bytes: 171 do not",
+      "tr": {
+        "q": "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<"
+      },
+      "valid": false,
+      "detail": "trait value over 1KB"
+    },
+    {
+      "name": "a list scalar is measured as sent",
+      "op": {
+        "append": {
+          "x": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "unset of 100 paths",
+      "op": {
+        "unset": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p9",
+          "p10",
+          "p11",
+          "p12",
+          "p13",
+          "p14",
+          "p15",
+          "p16",
+          "p17",
+          "p18",
+          "p19",
+          "p20",
+          "p21",
+          "p22",
+          "p23",
+          "p24",
+          "p25",
+          "p26",
+          "p27",
+          "p28",
+          "p29",
+          "p30",
+          "p31",
+          "p32",
+          "p33",
+          "p34",
+          "p35",
+          "p36",
+          "p37",
+          "p38",
+          "p39",
+          "p40",
+          "p41",
+          "p42",
+          "p43",
+          "p44",
+          "p45",
+          "p46",
+          "p47",
+          "p48",
+          "p49",
+          "p50",
+          "p51",
+          "p52",
+          "p53",
+          "p54",
+          "p55",
+          "p56",
+          "p57",
+          "p58",
+          "p59",
+          "p60",
+          "p61",
+          "p62",
+          "p63",
+          "p64",
+          "p65",
+          "p66",
+          "p67",
+          "p68",
+          "p69",
+          "p70",
+          "p71",
+          "p72",
+          "p73",
+          "p74",
+          "p75",
+          "p76",
+          "p77",
+          "p78",
+          "p79",
+          "p80",
+          "p81",
+          "p82",
+          "p83",
+          "p84",
+          "p85",
+          "p86",
+          "p87",
+          "p88",
+          "p89",
+          "p90",
+          "p91",
+          "p92",
+          "p93",
+          "p94",
+          "p95",
+          "p96",
+          "p97",
+          "p98",
+          "p99"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "unset of 101 paths",
+      "op": {
+        "unset": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p9",
+          "p10",
+          "p11",
+          "p12",
+          "p13",
+          "p14",
+          "p15",
+          "p16",
+          "p17",
+          "p18",
+          "p19",
+          "p20",
+          "p21",
+          "p22",
+          "p23",
+          "p24",
+          "p25",
+          "p26",
+          "p27",
+          "p28",
+          "p29",
+          "p30",
+          "p31",
+          "p32",
+          "p33",
+          "p34",
+          "p35",
+          "p36",
+          "p37",
+          "p38",
+          "p39",
+          "p40",
+          "p41",
+          "p42",
+          "p43",
+          "p44",
+          "p45",
+          "p46",
+          "p47",
+          "p48",
+          "p49",
+          "p50",
+          "p51",
+          "p52",
+          "p53",
+          "p54",
+          "p55",
+          "p56",
+          "p57",
+          "p58",
+          "p59",
+          "p60",
+          "p61",
+          "p62",
+          "p63",
+          "p64",
+          "p65",
+          "p66",
+          "p67",
+          "p68",
+          "p69",
+          "p70",
+          "p71",
+          "p72",
+          "p73",
+          "p74",
+          "p75",
+          "p76",
+          "p77",
+          "p78",
+          "p79",
+          "p80",
+          "p81",
+          "p82",
+          "p83",
+          "p84",
+          "p85",
+          "p86",
+          "p87",
+          "p88",
+          "p89",
+          "p90",
+          "p91",
+          "p92",
+          "p93",
+          "p94",
+          "p95",
+          "p96",
+          "p97",
+          "p98",
+          "p99",
+          "p100"
+        ]
+      },
+      "valid": false,
+      "detail": "more than 100 trait paths"
+    },
+    {
+      "name": "an object operator given an array (append)",
+      "op": {
+        "append": [
+          "vip"
+        ]
+      },
+      "valid": false,
+      "detail": "append must be a non-empty object"
+    },
+    {
+      "name": "an object operator given an array (setOnce)",
+      "op": {
+        "setOnce": [
+          "x"
+        ]
+      },
+      "valid": false,
+      "detail": "setOnce must be a non-empty object"
+    },
+    {
+      "name": "unset entries equal after normalisation",
+      "op": {
+        "unset": [
+          "a",
+          "A"
+        ]
+      },
+      "valid": false,
+      "detail": "path conflict"
+    },
+    {
+      "name": "NEXT LINE is trimmed before the $ check",
+      "tr": {
+        "\u0085$x": 1
+      },
+      "valid": false,
+      "detail": "trait path starts with the reserved $"
+    },
+    {
+      "name": "BOM is not trimmed, so the path does not start with $",
+      "tr": {
+        "\ufeff$x": 1
+      },
+      "valid": true
+    },
+    {
+      "name": "op path of 257 bytes",
+      "op": {
+        "add": {
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1
+        }
+      },
+      "valid": false,
+      "detail": "trait path over 256 bytes"
+    },
+    {
+      "name": "a nested duplicate inside a setOnce value",
+      "op": {
+        "setOnce": {
+          "x": {
+            "A": 1,
+            "a": 2
+          }
+        }
+      },
+      "valid": false,
+      "detail": "duplicate trait key after normalization"
+    },
+    {
+      "name": "an object emptied by its dropped leaves takes no part in the one-path rule",
+      "tr": {
+        "x": {
+          "y": null
+        }
+      },
+      "op": {
+        "unset": [
+          "x"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "a 2-byte letter costs 2 bytes: 1024 fit",
+      "tr": {
+        "q": "\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645"
+      },
+      "valid": true
+    },
+    {
+      "name": "a 2-byte letter costs 2 bytes: 1025 do not",
+      "tr": {
+        "q": "\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645\u0645a"
+      },
+      "valid": false,
+      "detail": "trait value over 1KB"
+    },
+    {
+      "name": "LINE SEPARATOR costs 6 bytes as Go writes it: 1024 fit",
+      "tr": {
+        "q": "\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028aa"
+      },
+      "valid": true
+    },
+    {
+      "name": "LINE SEPARATOR costs 6 bytes as Go writes it: 1025 do not",
+      "tr": {
+        "q": "\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028\u2028aaa"
+      },
+      "valid": false,
+      "detail": "trait value over 1KB"
+    },
+    {
+      "name": "a list value: 1e20 costs 21 bytes, written in full; 1024 bytes fit",
+      "tr": {
+        "q": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          "aaaaaaaa"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "a list value: 1e20 costs 21 bytes, written in full; 1025 do not",
+      "tr": {
+        "q": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          "aaaaaaaaa"
+        ]
+      },
+      "valid": false,
+      "detail": "trait value over 1KB"
+    },
+    {
+      "name": "a list value: 1e-5 costs 7 bytes, written 0.00001; 1024 bytes fit",
+      "op": {
+        "append": {
+          "q": [
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "a list value: 1e-5 costs 7 bytes, written 0.00001; 1025 do not",
+      "op": {
+        "append": {
+          "q": [
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            1e-05,
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "valid": false,
+      "detail": "trait value over 1KB"
+    },
+    {
+      "name": "a list value: an integer above 2^53 is a float64: 99999999999999999 costs 18 bytes; 1024 bytes fit",
+      "op": {
+        "setOnce": {
+          "q": [
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "a list value: an integer above 2^53 is a float64: 99999999999999999 costs 18 bytes; 1025 do not",
+      "op": {
+        "setOnce": {
+          "q": [
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            99999999999999999,
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "valid": false,
+      "detail": "trait value over 1KB"
+    },
+    {
+      "name": "a list value: 1e21 costs 5 bytes, written 1e+21; 1024 bytes fit",
+      "tr": {
+        "q": [
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "a list value: 1e21 costs 5 bytes, written 1e+21; 1025 do not",
+      "tr": {
+        "q": [
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "valid": false,
+      "detail": "trait value over 1KB"
+    },
+    {
+      "name": "a list value: 1e-7 costs 4 bytes, written 1e-7; 1024 bytes fit",
+      "op": {
+        "union": {
+          "q": [
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "a list value: 1e-7 costs 4 bytes, written 1e-7; 1025 do not",
+      "op": {
+        "union": {
+          "q": [
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            1e-07,
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "valid": false,
+      "detail": "trait value over 1KB"
+    },
+    {
+      "name": "the total: 1e20 costs 21 bytes, so sixteen lists of 46 x 1e20 (1013 bytes each) and 177 more; 16385 bytes do not",
+      "tr": {
+        "v0": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v1": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v2": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v3": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v4": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v5": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v6": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v7": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v8": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v9": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v10": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v11": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v12": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v13": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v14": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "v15": [
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20,
+          1e+20
+        ],
+        "w": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "valid": false,
+      "detail": "traits over 16KB total"
+    },
+    {
+      "name": "the total: 1e21 costs 5 bytes, so 15 x 1024 bytes, 100 x 1e21 with 222 bytes of string (824) and 200 more; 16384 bytes fit",
+      "tr": {
+        "v0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v2": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v3": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v4": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v5": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v6": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v7": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v8": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v9": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v10": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v11": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v12": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v13": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "v14": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "x": [
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          1e+21,
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "w": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "valid": true
+    }
+  ]
+}

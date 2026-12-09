@@ -1,0 +1,342 @@
+{
+  "name": "backend-delivery/concurrent-retry-after-holds-client",
+  "tier": "backend",
+  "description": "A Retry-After deadline holds the whole client, not only its own key (wire.md section 9), capped at retryMaxDelay. maxInFlight 2, retryMaxAttempts 1, retryMaxDelayMs 5000. Calls: A1 (user-1), B1 (user-2), B2 (user-2 on a second device, so its envelope differs from B1 and it is a request of its own) (A1 and B1 are the bytes of backend/track-split-on-changed-envelope), then flush 1. Flush 1 starts A1 and B1; B2 waits for B1 (same key: a track is keyed by its user). A1 gets a 429 with retry-after 2: it has used its attempt in this flush, so it is pending with a deadline of +2000. B1 gets a 200, so B2 may start by its keys, but the deadline holds the client: the SDK waits for it (fixture mode: the clock moves to +2000) and only then starts B2. Flush 1: sent 2, pending 1. C1 (user-1) is then tracked at +2000 (ts 1790000002000, its id built from that time) and flush 2 sends A1 (the deadline has passed, so no further wait) and then C1 with c_t 1790000002. Catches: an SDK whose deadline holds only user-1 (B2 starts at once with no wait, so C1 carries ts 1790000000000); an SDK that ignores Retry-After (likewise); one that waited twice would put C1 at +4000.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      49,
+      83,
+      212,
+      218,
+      101,
+      4,
+      134,
+      179,
+      48,
+      36,
+      115,
+      113,
+      105,
+      163,
+      114,
+      40,
+      152,
+      97,
+      197,
+      61,
+      53,
+      166,
+      214,
+      80,
+      141,
+      25,
+      197,
+      72,
+      238,
+      109,
+      12,
+      89,
+      175,
+      236,
+      64,
+      151,
+      30,
+      219,
+      97,
+      186
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+      "userId": "user-1"
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    },
+    "delivery": {
+      "retryMaxAttempts": 1,
+      "retryMaxDelayMs": 5000,
+      "maxInFlight": 2
+    },
+    "responses": [
+      {
+        "status": 429,
+        "headers": {
+          "retry-after": "2"
+        }
+      }
+    ]
+  },
+  "calls": [
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened"
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened",
+        "props": {},
+        "options": {
+          "deviceId": "MTc4OTk5OTkwNjoxNzg5OTk5OTU2OnE3dzhlOXIwdDF5MnUzaTQ=",
+          "userId": "user-2"
+        }
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_scrolled",
+        "props": {
+          "depth": 50
+        },
+        "options": {
+          "deviceId": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "userId": "user-2"
+        }
+      }
+    },
+    {
+      "verb": "flush"
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_closed"
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+          "u": "user-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7153-94da-650486b33024",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNjoxNzg5OTk5OTU2OnE3dzhlOXIwdDF5MnUzaTQ=",
+          "u": "user-2",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7371-a9a3-72289861c53d",
+              "sq": 2,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "u": "user-2",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_scrolled",
+              "pr": {
+                "depth": 50
+              },
+              "id": "01a0c450-6c00-75a6-9650-8d19c548ee6d",
+              "sq": 3,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+          "u": "user-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7153-94da-650486b33024",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+          "u": "user-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000002
+          },
+          "en": [
+            {
+              "n": "page_closed",
+              "pr": {},
+              "id": "01a0c450-73d0-7c59-afec-40971edb61ba",
+              "sq": 4,
+              "ts": 1790000002000
+            }
+          ]
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ],
+    "flushes": [
+      {
+        "sent": 2,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 1
+      },
+      {
+        "sent": 2,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 0
+      }
+    ],
+    "inFlight": [
+      2,
+      1,
+      1,
+      1,
+      1
+    ]
+  }
+}

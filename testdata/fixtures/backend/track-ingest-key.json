@@ -1,0 +1,89 @@
+{
+  "name": "backend/track-ingest-key",
+  "tier": "backend",
+  "description": "CANARY. The SDK sends given.ingestKey in ar.i_p instead of the private key; the wire is otherwise identical to track-device-and-user. The collector has no ingest-key (ik) support today, so the value matches no private key, trust is not verified, and a backend body has no p, so mode 110 fails the page-URL gate: expect HTTP 403 (record.go:477-481, README F5). When verified-ingest D-K lands this verdict flips to 200 / mode 110 / trust verified; update it in the same MR.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "ingestKey": "ik_000000000000aaaaaaaaaaaa",
+    "now": 1790000000000,
+    "random": [
+      57,
+      91,
+      253,
+      160,
+      233,
+      8,
+      122,
+      100,
+      194,
+      193
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwMToxNzg5OTk5OTUxOmszbTl4MnFhN2I1bjFjOGQ=",
+      "userId": "user-42"
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    }
+  },
+  "calls": [
+    {
+      "verb": "track",
+      "args": {
+        "name": "invoice_paid",
+        "props": {
+          "amount_band": "b2"
+        }
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMToxNzg5OTk5OTUxOmszbTl4MnFhN2I1bjFjOGQ=",
+          "u": "user-42",
+          "ar": {
+            "i_p": "ik_000000000000aaaaaaaaaaaa",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "invoice_paid",
+              "pr": {
+                "amount_band": "b2"
+              },
+              "id": "01a0c450-6c00-795b-bda0-e9087a64c2c1",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 403
+      }
+    ]
+  }
+}

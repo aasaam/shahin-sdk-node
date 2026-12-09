@@ -1,0 +1,210 @@
+{
+  "name": "backend-delivery/retry-same-bytes-next-flush",
+  "tier": "backend",
+  "description": "A retry is the same bytes, ar.c_t included (verbs.md flush; wire.md §9), and a pending request goes first in the next flush with no backoff wait (verbs.md flush, P2). retryMaxAttempts 1: the first flush attempts A once, gets a 503 and leaves A pending (flush result pending 1). The clock then moves 1500 ms across a second boundary and B is tracked. The second flush builds B with c_t 1790000001 (read at that flush), but attempts A first, byte-identical to its first attempt with c_t 1790000000, then B. An SDK that rebuilt A on retry would send c_t 1790000001. The ids and ts are those of backend/track-ct-per-request.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      90,
+      88,
+      186,
+      233,
+      34,
+      251,
+      57,
+      96,
+      205,
+      142,
+      210,
+      244,
+      46,
+      123,
+      124,
+      216,
+      219,
+      179,
+      104,
+      116
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+      "userId": ""
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    },
+    "delivery": {
+      "retryMaxAttempts": 1,
+      "retryMaxDelayMs": 5000
+    },
+    "responses": [
+      {
+        "status": 503
+      }
+    ]
+  },
+  "calls": [
+    {
+      "verb": "track",
+      "args": {
+        "name": "first_event"
+      }
+    },
+    {
+      "verb": "flush"
+    },
+    {
+      "verb": "advance",
+      "args": {
+        "ms": 1500
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "second_event"
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "first_event",
+              "pr": {},
+              "id": "01a0c450-6c00-7a58-bae9-22fb3960cd8e",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "first_event",
+              "pr": {},
+              "id": "01a0c450-6c00-7a58-bae9-22fb3960cd8e",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000001
+          },
+          "en": [
+            {
+              "n": "second_event",
+              "pr": {},
+              "id": "01a0c450-71dc-72f4-ae7b-7cd8dbb36874",
+              "sq": 2,
+              "ts": 1790000001500
+            }
+          ]
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ],
+    "flushes": [
+      {
+        "sent": 0,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 1
+      },
+      {
+        "sent": 2,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "name": "backend/track-minimal",
+  "tier": "backend",
+  "description": "The smallest backend track: no deviceId, no userId, no groups. The body has no cid_std, no u and no g (each is omitted when empty, never sent as \"\"), pr is {} (always present), ar carries the private key plus the client attribution, and the event carries id, sq 1 and ts. With no cid_std the collector falls back to an IP+UA client id (cidType fallback) but still accepts the event because ar.i_p is the private key (verified).",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      107,
+      11,
+      110,
+      51,
+      71,
+      255,
+      191,
+      211,
+      253,
+      170
+    ],
+    "identity": {
+      "deviceId": "",
+      "userId": ""
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    }
+  },
+  "calls": [
+    {
+      "verb": "track",
+      "args": {
+        "name": "signup_started"
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "signup_started",
+              "pr": {},
+              "id": "01a0c450-6c00-7b0b-ae33-47ffbfd3fdaa",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "fallback"
+      }
+    ]
+  }
+}

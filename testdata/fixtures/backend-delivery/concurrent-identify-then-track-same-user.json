@@ -1,0 +1,262 @@
+{
+  "name": "backend-delivery/concurrent-identify-then-track-same-user",
+  "tier": "backend",
+  "description": "A state verb and a later track of the same user stay in order while another user's request goes ahead (wire.md section 9). maxInFlight 4, retryMaxAttempts 2. Calls: identify(user-42) on device H2J4 (the bytes of backend/identify), track plan_upgraded for user-42 on ANOTHER device (Q7W8), track plan_upgraded for user-7 on a third device. Keys: the identify is {user user-42, device H2J4}; the user-42 track is {user user-42} (a track is keyed by its user first); the user-7 track is {user user-7}. The flush starts the identify and the user-7 track: 2 in flight. The identify gets a 503 and is retried at once; the user-7 track gets a 200; the identify's retry gets a 200, and only then does the user-42 track start. Attempt order: identify, track user-7, identify, track user-42. Catches: an SDK that keys a track by its device first (the user-42 track starts at once: 3 in flight); an SDK that ignores keys; a serial SDK.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      243,
+      10,
+      2,
+      212,
+      205,
+      156,
+      152,
+      192,
+      93,
+      193,
+      61,
+      140,
+      23,
+      205,
+      117,
+      8,
+      249,
+      66,
+      180,
+      35,
+      144,
+      2,
+      199,
+      58,
+      230,
+      101,
+      17,
+      83,
+      40,
+      162
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+      "userId": ""
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    },
+    "delivery": {
+      "retryMaxAttempts": 2,
+      "retryMaxDelayMs": 5000,
+      "maxInFlight": 4
+    },
+    "responses": [
+      {
+        "status": 503
+      }
+    ]
+  },
+  "calls": [
+    {
+      "verb": "identify",
+      "args": {
+        "userId": "user-42"
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "plan_upgraded",
+        "props": {
+          "plan": "pro"
+        },
+        "options": {
+          "deviceId": "MTc4OTk5OTkwNjoxNzg5OTk5OTU2OnE3dzhlOXIwdDF5MnUzaTQ=",
+          "userId": "user-42"
+        }
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "plan_upgraded",
+        "props": {
+          "plan": "pro"
+        },
+        "options": {
+          "deviceId": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "userId": "user-7"
+        }
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "identify_api"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "u": "user-42",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-730a-82d4-cd9c98c05dc1",
+          "ts": 1790000000000
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "u": "user-7",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "plan_upgraded",
+              "pr": {
+                "plan": "pro"
+              },
+              "id": "01a0c450-6c00-7002-873a-e665115328a2",
+              "sq": 2,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "identify_api"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMzoxNzg5OTk5OTUzOmgyajRsNm44cTBzMWQzZjU=",
+          "u": "user-42",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-730a-82d4-cd9c98c05dc1",
+          "ts": 1790000000000
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNjoxNzg5OTk5OTU2OnE3dzhlOXIwdDF5MnUzaTQ=",
+          "u": "user-42",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "plan_upgraded",
+              "pr": {
+                "plan": "pro"
+              },
+              "id": "01a0c450-6c00-7d8c-97cd-7508f942b423",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 1003,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 1003,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ],
+    "flushes": [
+      {
+        "sent": 3,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 0
+      }
+    ],
+    "inFlight": [
+      2,
+      2,
+      1,
+      1
+    ]
+  }
+}

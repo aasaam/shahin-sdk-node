@@ -1,0 +1,197 @@
+{
+  "name": "backend/identify-between-tracks",
+  "tier": "backend",
+  "description": "Prescription: the backend flush emits requests in CALL ORDER. identify(\"u-1\") is its own identify_api request at its call position, so the track events before and after it are two separate e_named requests (three requests: e_named, identify_api, e_named) even though both tracks carry an identical envelope. The envelope is per call in the backend tier: identify does NOT change the userId of later calls, so track B passes no userId and its request carries no \"u\" (the identify call's userId \"u-1\" appears only in the identify request). Event ids and sq run across the whole flush: sq 1 and 2, ten random bytes each. State verbs carry a request-level id and ts (wire.md §4): each state-verb call here draws its own ten random bytes at its call position, in call order with the tracks (event-id.md), and ts is the clock at that call.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      239,
+      15,
+      106,
+      63,
+      115,
+      152,
+      70,
+      128,
+      93,
+      239,
+      198,
+      43,
+      161,
+      226,
+      59,
+      80,
+      67,
+      35,
+      219,
+      40,
+      93,
+      107,
+      108,
+      172,
+      128,
+      138,
+      25,
+      255,
+      53,
+      224
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+      "userId": ""
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    }
+  },
+  "calls": [
+    {
+      "verb": "track",
+      "args": {
+        "name": "cart_viewed",
+        "props": {
+          "items": 2
+        }
+      }
+    },
+    {
+      "verb": "identify",
+      "args": {
+        "userId": "u-1"
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "checkout_started",
+        "props": {
+          "items": 2
+        }
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "cart_viewed",
+              "pr": {
+                "items": 2
+              },
+              "id": "01a0c450-6c00-7f0f-aa3f-739846805def",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "identify_api"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+          "u": "u-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-762b-a1e2-3b504323db28",
+          "ts": 1790000000000
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "checkout_started",
+              "pr": {
+                "items": 2
+              },
+              "id": "01a0c450-6c00-7d6b-acac-808a19ff35e0",
+              "sq": 2,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 1003,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ]
+  }
+}

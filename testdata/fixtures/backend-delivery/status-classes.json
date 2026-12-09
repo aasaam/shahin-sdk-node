@@ -1,0 +1,225 @@
+{
+  "name": "backend-delivery/status-classes",
+  "tier": "backend",
+  "description": "Status classes are decided by the HTTP status alone (wire.md §9). The calls and bytes are backend/identify-between-tracks (three requests in call order: e_named, identify_api, e_named). Scripted: a 200 whose body is an HTML page that is not JSON (sent: the body is never read; a vendor that classified on the body resent such a batch, sdk-node vendor audit 3.8), a 413 for the identify request (rejected: dropped, reported, never retried, and the flush goes on with the next request; a 413 does not split or shrink anything on the backend tier, unlike mobile §10), and a 204 (sent). Three attempts, one each. retryMaxAttempts 1, so this fixture needs no in-flush retry. expect.collector is the real collector's verdict on each attempt's bytes (200 for all three), independent of the scripted network.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      239,
+      15,
+      106,
+      63,
+      115,
+      152,
+      70,
+      128,
+      93,
+      239,
+      198,
+      43,
+      161,
+      226,
+      59,
+      80,
+      67,
+      35,
+      219,
+      40,
+      93,
+      107,
+      108,
+      172,
+      128,
+      138,
+      25,
+      255,
+      53,
+      224
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+      "userId": ""
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    },
+    "delivery": {
+      "retryMaxAttempts": 1,
+      "retryMaxDelayMs": 5000
+    },
+    "responses": [
+      {
+        "status": 200,
+        "headers": {
+          "content-type": "text/html"
+        },
+        "body": "<html><body>Bad gateway (not JSON)</body></html>"
+      },
+      {
+        "status": 413,
+        "body": "{\"code\":200}"
+      },
+      {
+        "status": 204
+      }
+    ]
+  },
+  "calls": [
+    {
+      "verb": "track",
+      "args": {
+        "name": "cart_viewed",
+        "props": {
+          "items": 2
+        }
+      }
+    },
+    {
+      "verb": "identify",
+      "args": {
+        "userId": "u-1"
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "checkout_started",
+        "props": {
+          "items": 2
+        }
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "cart_viewed",
+              "pr": {
+                "items": 2
+              },
+              "id": "01a0c450-6c00-7f0f-aa3f-739846805def",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "identify_api"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+          "u": "u-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-762b-a1e2-3b504323db28",
+          "ts": 1790000000000
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNDoxNzg5OTk5OTU0OmE5YjhjN2Q2ZTVmNGczaDI=",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "checkout_started",
+              "pr": {
+                "items": 2
+              },
+              "id": "01a0c450-6c00-7d6b-acac-808a19ff35e0",
+              "sq": 2,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 1003,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ],
+    "flushes": [
+      {
+        "sent": 2,
+        "rejected": 1,
+        "abandoned": 0,
+        "pending": 0
+      }
+    ]
+  }
+}

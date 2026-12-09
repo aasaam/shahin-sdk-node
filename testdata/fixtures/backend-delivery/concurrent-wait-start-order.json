@@ -1,0 +1,286 @@
+{
+  "name": "backend-delivery/concurrent-wait-start-order",
+  "tier": "backend",
+  "description": "When a wait ends, retries and first attempts start in queue (build) order (wire.md section 9, Starting a request; README, fixture mode: the runner delivers every in-flight response before it ends a wait). maxInFlight 2, retryMaxAttempts 2. Queue: A1 (user-1), A2 (user-1, another device), B1 (user-2). The flush starts A1 and B1; A2 waits for A1. settleOrder answers B1 first: a 429 with retry-after 2, so B1's retry must wait for +2000. Then A1 gets a 200, so A2 may start by its keys, but the hold stops it too. With nothing in flight the wait ends (clock +2000), and the SDK starts A2, then B1's retry: queue order, although B1 began waiting first. Catches: an SDK that resumes the request that slept first (B1 before A2); an SDK whose deadline holds only B1 (A2 starts at once, before the wait ends: 1 in flight where 2 is expected).",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      49,
+      83,
+      212,
+      218,
+      101,
+      4,
+      134,
+      179,
+      48,
+      36,
+      247,
+      242,
+      219,
+      16,
+      185,
+      89,
+      16,
+      227,
+      89,
+      33,
+      11,
+      95,
+      140,
+      70,
+      125,
+      146,
+      170,
+      183,
+      134,
+      49
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+      "userId": "user-1"
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    },
+    "delivery": {
+      "retryMaxAttempts": 2,
+      "retryMaxDelayMs": 5000,
+      "maxInFlight": 2,
+      "settleOrder": [
+        1,
+        0,
+        2,
+        3
+      ]
+    },
+    "responses": [
+      {
+        "status": 200
+      },
+      {
+        "status": 429,
+        "headers": {
+          "retry-after": "2"
+        }
+      }
+    ]
+  },
+  "calls": [
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened"
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_scrolled",
+        "props": {
+          "depth": 50
+        },
+        "options": {
+          "deviceId": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "userId": "user-1"
+        }
+      }
+    },
+    {
+      "verb": "track",
+      "args": {
+        "name": "page_opened",
+        "props": {},
+        "options": {
+          "deviceId": "MTc4OTk5OTkwNjoxNzg5OTk5OTU2OnE3dzhlOXIwdDF5MnUzaTQ=",
+          "userId": "user-2"
+        }
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNToxNzg5OTk5OTU1Om0xbjJiM3Y0YzV4Nno3bDg=",
+          "u": "user-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7153-94da-650486b33024",
+              "sq": 1,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNjoxNzg5OTk5OTU2OnE3dzhlOXIwdDF5MnUzaTQ=",
+          "u": "user-2",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7b5f-8c46-7d92aab78631",
+              "sq": 3,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwMjoxNzg5OTk5OTUyOnAwejR3Nnk4cjF0M3U1djc=",
+          "u": "user-1",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_scrolled",
+              "pr": {
+                "depth": 50
+              },
+              "id": "01a0c450-6c00-77f2-9b10-b95910e35921",
+              "sq": 2,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "e_named",
+            "wv": "1"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNjoxNzg5OTk5OTU2OnE3dzhlOXIwdDF5MnUzaTQ=",
+          "u": "user-2",
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "en": [
+            {
+              "n": "page_opened",
+              "pr": {},
+              "id": "01a0c450-6c00-7b5f-8c46-7d92aab78631",
+              "sq": 3,
+              "ts": 1790000000000
+            }
+          ]
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      },
+      {
+        "status": 200,
+        "mode": 110,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ],
+    "flushes": [
+      {
+        "sent": 3,
+        "rejected": 0,
+        "abandoned": 0,
+        "pending": 0
+      }
+    ],
+    "inFlight": [
+      2,
+      1,
+      2,
+      1
+    ]
+  }
+}

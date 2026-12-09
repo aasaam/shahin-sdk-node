@@ -1,0 +1,74 @@
+{
+  "name": "@aasaam/shahin-sdk-node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shahin server-side SDK for Node.js",
+  "keywords": [
+    "shahin",
+    "analytics",
+    "product-analytics",
+    "server-side",
+    "events",
+    "tracking",
+    "sdk",
+    "nodejs",
+    "typescript"
+  ],
+  "homepage": "https://shahin.live/en",
+  "bugs": {
+    "url": "https://github.com/aasaam/shahin-sdk-node/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aasaam/shahin-sdk-node.git"
+  },
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=18"
+  },
+  "type": "commonjs",
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./esm/index.d.mts",
+        "default": "./esm/index.mjs"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/cjs",
+    "esm",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "prebuild": "node scripts/gen-version.mjs",
+    "build": "rm -rf build dist && tsc -p tsconfig.build.json && tsc -p tsconfig.test.json",
+    "lint": "eslint --max-warnings 0 . && tsc --noEmit",
+    "docs": "typedoc",
+    "coverage": "c8 --all --check-coverage --lines 95 --branches 95 --functions 95 --include \"build/src/**\" --reporter text --reporter text-summary node --test build/test/*.test.js"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@eslint/js": "10.0.1",
+    "@types/node": "18.19.130",
+    "c8": "12.0.0",
+    "eslint": "10.14.0",
+    "fast-check": "4.10.2",
+    "https-proxy-agent": "9.1.0",
+    "publint": "0.3.25",
+    "typedoc": "0.28.20",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1"
+  }
+}

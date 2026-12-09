@@ -1,0 +1,84 @@
+{
+  "name": "backend/group-unlink",
+  "tier": "backend",
+  "description": "groupUnlink: identical to groupLink but m=group_unlink (mode 1213); the same verified-trust requirement applies. State verbs carry a request-level id and ts (wire.md §4): each state-verb call here draws its own ten random bytes at its call position, in call order with the tracks (event-id.md), and ts is the clock at that call.",
+  "given": {
+    "collectorUrl": "https://collector.test/",
+    "apiKey": "000000000000",
+    "privateKey": "000000000000111111111111",
+    "now": 1790000000000,
+    "random": [
+      233,
+      77,
+      187,
+      86,
+      186,
+      250,
+      200,
+      184,
+      15,
+      159
+    ],
+    "identity": {
+      "deviceId": "MTc4OTk5OTkwNzoxNzg5OTk5OTU3Om81cDZhN3M4ZDlmMGcxaDI=",
+      "userId": ""
+    },
+    "client": {
+      "ip": "9.9.9.9",
+      "userAgent": "Mozilla/5.0 conformance"
+    }
+  },
+  "calls": [
+    {
+      "verb": "groupUnlink",
+      "args": {
+        "userId": "user-42",
+        "type": "company",
+        "id": "acme"
+      }
+    },
+    {
+      "verb": "flush"
+    }
+  ],
+  "expect": {
+    "requests": [
+      {
+        "method": "POST",
+        "url": {
+          "base": "https://collector.test/",
+          "query": {
+            "i": "000000000000",
+            "m": "group_unlink"
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cid_std": "MTc4OTk5OTkwNzoxNzg5OTk5OTU3Om81cDZhN3M4ZDlmMGcxaDI=",
+          "u": "user-42",
+          "g": {
+            "company": "acme"
+          },
+          "ar": {
+            "i_p": "000000000000111111111111",
+            "c_ip": "9.9.9.9",
+            "c_ua": "Mozilla/5.0 conformance",
+            "c_t": 1790000000
+          },
+          "id": "01a0c450-6c00-794d-bb56-bafac8b80f9f",
+          "ts": 1790000000000
+        }
+      }
+    ],
+    "collector": [
+      {
+        "status": 200,
+        "mode": 1213,
+        "trust": "verified",
+        "cidType": "standard"
+      }
+    ]
+  }
+}

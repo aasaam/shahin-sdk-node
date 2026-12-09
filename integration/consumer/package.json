@@ -1,0 +1,13 @@
+{
+  "name": "shahin-sdk-node-consumer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A customer project for the packed-tarball checks: strict tsc for require and import, and the integration children. The SDK itself is added from the tarball at test time.",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@types/node": "18.19.130",
+    "https-proxy-agent": "9.1.0",
+    "https-proxy-agent-7": "npm:https-proxy-agent@7.0.6",
+    "typescript": "6.0.3"
+  }
+}

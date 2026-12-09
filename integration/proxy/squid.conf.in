@@ -1,0 +1,17 @@
+# Minimal forward proxy for the sdk-node integration run (rendered by
+# prepare.sh): CONNECT tunnels from loopback to the loopback TLS collector on
+# any port, nothing cached, every transaction logged to @DIR@/access.log.
+# Ubuntu's stock squid.conf would refuse this (deny to_localhost, CONNECT to
+# port 443 only).
+http_port 127.0.0.1:@PORT@
+acl loopback src 127.0.0.1/32
+acl CONNECT method CONNECT
+http_access allow loopback CONNECT
+http_access deny all
+cache deny all
+access_log stdio:@DIR@/access.log squid
+cache_log @DIR@/cache.log
+pid_filename none
+logfile_rotate 0
+shutdown_lifetime 0 seconds
+coredump_dir @DIR@

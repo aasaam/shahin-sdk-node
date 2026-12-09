@@ -1,0 +1,82 @@
+# Lint, build, the API docs check and the packed-tarball gates on Node.js 24
+# (the dev tools need 20.19 or later); the compiled test suite on every
+# supported Node.js version. Runs on every push to main and every pull request.
+# Actions are pinned to commit SHAs; dependency updates are made at the source,
+# not here.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Dev-tool advisories only: the package has no runtime dependencies to audit.
+  npm_config_audit: 'false'
+  npm_config_fund: 'false'
+  npm_config_update_notifier: 'false'
+
+jobs:
+  test:
+    name: test (Node.js ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['18', '20', '22', '24', '26']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      # Older Node.js versions only compile and run the tests; the dev tools'
+      # engine warnings are noise there.
+      - run: npm ci --ignore-scripts --loglevel=error
+      - run: npm run build
+      # An explicit file list, never a directory: the two mean different things
+      # across Node.js versions.
+      - run: node --test build/test/*.test.js
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run build
+      - name: the committed version file is current
+        run: git diff --exit-code -- src/version.ts
+      - run: npm run docs
+      - run: npm run coverage
+
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      # Clean build, exact file list, size budget, no runtime dependency, the
+      # denylist over every shipped file, publint, attw, and a strict
+      # TypeScript consumer of the installed tarball through require and import.
+      - run: integration/pack-check.sh
