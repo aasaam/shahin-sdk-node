@@ -1,7 +1,7 @@
 {
   "name": "backend-delivery/retry-same-bytes-next-flush",
   "tier": "backend",
-  "description": "A retry is the same bytes, ar.c_t included (verbs.md flush; wire.md §9), and a pending request goes first in the next flush with no backoff wait (verbs.md flush, P2). retryMaxAttempts 1: the first flush attempts A once, gets a 503 and leaves A pending (flush result pending 1). The clock then moves 1500 ms across a second boundary and B is tracked. The second flush builds B with c_t 1790000001 (read at that flush), but attempts A first, byte-identical to its first attempt with c_t 1790000000, then B. An SDK that rebuilt A on retry would send c_t 1790000001. The ids and ts are those of backend/track-ct-per-request.",
+  "description": "A retry is the same bytes, ar.c_t included, and a pending request goes first in the next flush with no backoff wait. retryMaxAttempts 1: the first flush attempts A once, gets a 503 and leaves A pending (flush result pending 1). The clock then moves 1500 ms across a second boundary and B is tracked. The second flush builds B with c_t 1790000001 (read at that flush), but attempts A first, byte-identical to its first attempt with c_t 1790000000, then B. An SDK that rebuilt A on retry would send c_t 1790000001. The ids and ts are those of backend/track-ct-per-request.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

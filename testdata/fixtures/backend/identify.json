@@ -1,7 +1,7 @@
 {
   "name": "backend/identify",
   "tier": "backend",
-  "description": "Backend identify sends one m=identify_api request (no wv) with cid_std, u and ar; no tr key because no traits were given. State verbs carry a request-level id and ts (wire.md §4): each state-verb call here draws its own ten random bytes at its call position, in call order with the tracks (event-id.md), and ts is the clock at that call.",
+  "description": "Backend identify sends one m=identify_api request (no wv) with cid_std, u and ar; no tr key because no traits were given. Each state-verb call draws its own ten random bytes at its call position, in call order with the tracks, and carries a request-level id and ts, where ts is the clock at that call.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

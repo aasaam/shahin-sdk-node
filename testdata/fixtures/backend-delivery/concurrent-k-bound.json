@@ -1,7 +1,7 @@
 {
   "name": "backend-delivery/concurrent-k-bound",
   "tier": "backend",
-  "description": "maxInFlight bounds the requests in progress (wire.md section 9, Concurrency). maxInFlight 2. Three users, one request each: A1 (user-1), B1 (user-2), C1 (user-3); nothing shares a key. The flush starts A1 and B1 (2 in flight); C1 starts only when A1 has its response (in flight 2 again), then B1 and C1 settle. Catches: an SDK with no bound, or one that uses its own default (4) instead of the fixture's 2 (it starts all three at once: 3 in flight); a serial SDK (1 in flight).",
+  "description": "maxInFlight bounds the requests in progress. maxInFlight 2. Three users, one request each: A1 (user-1), B1 (user-2), C1 (user-3); nothing shares a key. The flush starts A1 and B1 (2 in flight); C1 starts only when A1 has its response (in flight 2 again), then B1 and C1 settle. Catches: an SDK with no bound, or one that uses its own default (4) instead of the fixture's 2 (it starts all three at once: 3 in flight); a serial SDK (1 in flight).",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

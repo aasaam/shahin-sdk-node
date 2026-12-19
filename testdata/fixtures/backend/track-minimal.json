@@ -1,7 +1,7 @@
 {
   "name": "backend/track-minimal",
   "tier": "backend",
-  "description": "The smallest backend track: no deviceId, no userId, no groups. The body has no cid_std, no u and no g (each is omitted when empty, never sent as \"\"), pr is {} (always present), ar carries the private key plus the client attribution, and the event carries id, sq 1 and ts. With no cid_std the collector falls back to an IP+UA client id (cidType fallback) but still accepts the event because ar.i_p is the private key (verified).",
+  "description": "The smallest backend track: no deviceId, no userId, no groups. The body has no cid_std, no u and no g (each is omitted when empty, never sent as \"\"), pr is {} (always present), ar carries the private key plus the client attribution, and the event carries id, sq 1 and ts. With no cid_std the collector falls back to an IP+UA client id but still accepts the event because ar.i_p is the private key (verified).",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

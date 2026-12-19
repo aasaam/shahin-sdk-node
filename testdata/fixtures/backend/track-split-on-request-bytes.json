@@ -1,7 +1,7 @@
 {
   "name": "backend/track-split-on-request-bytes",
   "tier": "backend",
-  "description": "The request byte cap (wire.md §8), exercised with given.maxRequestBytes set to exactly the size of a request holding events 1 and 2, measured on the body as sent: compact JSON with minimal escaping (wire.md §9); every string here is plain ASCII, so every encoder agrees. Events 1 and 2 fill the first request to exactly the cap, which is inclusive. Event 3 would exceed it, so it starts a second request. Event 4 (a 1000-char prop) exceeds the cap even alone, so it is dropped at flush; its id and sq 4 were already consumed at the track call, so its ten random bytes are still listed. The open second request stays open and event 5 joins it, again at exactly the cap. Two requests: sq 1,2 and sq 3,5.",
+  "description": "The request byte cap, exercised with given.maxRequestBytes set to exactly the size of a request holding events 1 and 2, measured on the body as sent: compact JSON with minimal escaping; every string here is plain ASCII, so every encoder agrees. Events 1 and 2 fill the first request to exactly the cap, which is inclusive. Event 3 would exceed it, so it starts a second request. Event 4 (a 1000-char prop) exceeds the cap even alone, so it is dropped at flush; its id and sq 4 were already consumed at the track call, so its ten random bytes are still listed. The open second request stays open and event 5 joins it, again at exactly the cap. Two requests: sq 1,2 and sq 3,5.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

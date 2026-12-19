@@ -1,7 +1,7 @@
 {
   "name": "backend/delete-group-profile",
   "tier": "backend",
-  "description": "deleteGroupProfile (backend only, wire.md §4b) sends m=group_delete with g holding exactly the one target, normalised by the group-map rule (Company becomes company, the id is trimmed), plus id, ts and ar. The envelope's user id is not sent: given.identity.userId is set here and u is absent.",
+  "description": "deleteGroupProfile (backend only) sends m=group_delete with g holding exactly the one target, normalised by the group-map rule (Company becomes company, the id is trimmed), plus id, ts and ar. The envelope's user id is not sent: given.identity.userId is set here and u is absent.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

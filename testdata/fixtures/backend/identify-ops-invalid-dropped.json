@@ -1,7 +1,7 @@
 {
   "name": "backend/identify-ops-invalid-dropped",
   "tier": "backend",
-  "description": "An identify that breaks a trait rule (wire.md §4a) is dropped and reported, never sent, and draws no random bytes: a $-leading tr key, a tr object whose parent path is unset, and one path given to two operators (Orders and orders are one path once normalised). Only the valid fourth call is sent.",
+  "description": "An identify that breaks a trait rule is dropped and reported, never sent, and draws no random bytes: a $-leading tr key, a tr object whose parent path is unset, and one path given to two operators (Orders and orders are one path once normalised). Only the valid fourth call is sent.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

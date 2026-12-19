@@ -1,7 +1,7 @@
 {
   "name": "backend-delivery/concurrent-pending-key-others-proceed",
   "tier": "backend",
-  "description": "A pending request blocks only its own key's chain (wire.md section 9). Same calls and bytes as backend-delivery/concurrency-one-is-head-of-line, at maxInFlight 2, retryMaxAttempts 2. Flush 1 starts A1 (user-1) and B1 (user-2). settleOrder [0, 2, 1, ...] answers A1 twice before B1: A1 gets a 503, is retried at once (no backoff in fixture mode) and gets a 503 again, so it is pending, and A2 (user-1) stays pending behind it. Only then does B1 get its 200, and B2 (user-2) starts AFTER A1 went pending, and is sent in the same flush. Flush 1: sent 2, pending 2. Flush 2: A1, then A2. Catches: an SDK that stops starting requests once one is pending (B2 is never sent in flush 1: sent 1, pending 3); a serial SDK (flush 1 sends nothing for user-2).",
+  "description": "A pending request blocks only its own key's chain. Same calls and bytes as backend-delivery/concurrency-one-is-head-of-line, at maxInFlight 2, retryMaxAttempts 2. Flush 1 starts A1 (user-1) and B1 (user-2). settleOrder [0, 2, 1, ...] answers A1 twice before B1: A1 gets a 503, is retried at once (no backoff in fixture mode) and gets a 503 again, so it is pending, and A2 (user-1) stays pending behind it. Only then does B1 get its 200, and B2 (user-2) starts AFTER A1 went pending, and is sent in the same flush. Flush 1: sent 2, pending 2. Flush 2: A1, then A2. Catches: an SDK that stops starting requests once one is pending (B2 is never sent in flush 1: sent 1, pending 3); a serial SDK (flush 1 sends nothing for user-2).",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

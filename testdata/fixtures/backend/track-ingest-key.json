@@ -1,7 +1,7 @@
 {
   "name": "backend/track-ingest-key",
   "tier": "backend",
-  "description": "CANARY. The SDK sends given.ingestKey in ar.i_p instead of the private key; the wire is otherwise identical to track-device-and-user. The collector has no ingest-key (ik) support today, so the value matches no private key, trust is not verified, and a backend body has no p, so mode 110 fails the page-URL gate: expect HTTP 403 (record.go:477-481, README F5). When verified-ingest D-K lands this verdict flips to 200 / mode 110 / trust verified; update it in the same MR.",
+  "description": "The SDK sends given.ingestKey in ar.i_p instead of the private key; the wire is otherwise identical to track-device-and-user. The collector does not yet support ingest keys, so the value matches no private key, trust is not verified, and a backend body has no page URL (p), so mode 110 fails the page-URL gate: expect HTTP 403.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

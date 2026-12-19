@@ -1,7 +1,7 @@
 {
   "name": "backend/group-link",
   "tier": "backend",
-  "description": "groupLink sends m=group_link with u (required), g holding the one target, and ar. The collector requires a verified trust for this verb (record.go:553), which the private key in ar.i_p provides. State verbs carry a request-level id and ts (wire.md §4): each state-verb call here draws its own ten random bytes at its call position, in call order with the tracks (event-id.md), and ts is the clock at that call.",
+  "description": "groupLink sends m=group_link with u (required), g holding the one target, and ar. The collector requires a verified trust for this verb, which the private key in ar.i_p provides. Each state-verb call draws its own ten random bytes at its call position, in call order with the tracks, and carries a request-level id and ts, where ts is the clock at that call.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

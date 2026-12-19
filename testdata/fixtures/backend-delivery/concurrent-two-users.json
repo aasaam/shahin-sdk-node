@@ -1,7 +1,7 @@
 {
   "name": "backend-delivery/concurrent-two-users",
   "tier": "backend",
-  "description": "Two users' requests are in flight together, and each user's own requests stay in order (wire.md section 9). maxInFlight 4. Calls interleave user-1 and user-2: A1, B1, A2, B2 (four requests, because the envelope changes at every call; A1 and B1 are the bytes of backend/track-split-on-changed-envelope). Keys: A1 and A2 are user-1, B1 and B2 are user-2. The flush starts A1 and B1 (A2 waits for A1, B2 for B1). settleOrder answers B1 first, so B2 starts; then A1, so A2 starts; then B2, then A2. Attempt order A1, B1, B2, A2. Catches: a serial SDK (A1, B1, A2, B2 with 1 in flight at every step); an SDK that ignores keys (all four start at once, 4 in flight).",
+  "description": "Two users' requests are in flight together, and each user's own requests stay in order. maxInFlight 4. Calls interleave user-1 and user-2: A1, B1, A2, B2 (four requests, because the envelope changes at every call; A1 and B1 are the bytes of backend/track-split-on-changed-envelope). Keys: A1 and A2 are user-1, B1 and B2 are user-2. The flush starts A1 and B1 (A2 waits for A1, B2 for B1). settleOrder answers B1 first, so B2 starts; then A1, so A2 starts; then B2, then A2. Attempt order A1, B1, B2, A2. Catches: a serial SDK (A1, B1, A2, B2 with 1 in flight at every step); an SDK that ignores keys (all four start at once, 4 in flight).",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

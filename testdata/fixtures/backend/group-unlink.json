@@ -1,7 +1,7 @@
 {
   "name": "backend/group-unlink",
   "tier": "backend",
-  "description": "groupUnlink: identical to groupLink but m=group_unlink (mode 1213); the same verified-trust requirement applies. State verbs carry a request-level id and ts (wire.md §4): each state-verb call here draws its own ten random bytes at its call position, in call order with the tracks (event-id.md), and ts is the clock at that call.",
+  "description": "groupUnlink: identical to groupLink but m=group_unlink (mode 1213); the same verified-trust requirement applies. Each state-verb call draws its own ten random bytes at its call position, in call order with the tracks, and carries a request-level id and ts, where ts is the clock at that call.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

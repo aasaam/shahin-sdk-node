@@ -1,7 +1,7 @@
 {
   "name": "backend/track-invalid-name-dropped",
   "tier": "backend",
-  "description": "An event name that fails isValidEventName (upper-case and a space) is dropped and, like the oversized case, consumes no sq and no random bytes; a name with the reserved shahin_ prefix is dropped too. The valid events still send in one request. A single-segment name (purchase) is valid: the collector name regex must not be applied locally.",
+  "description": "An event name that fails event-name validation (upper-case and a space) is dropped and, like the oversized case, consumes no sq and no random bytes; a name with the reserved shahin_ prefix is dropped too. The valid events still send in one request. A single-segment name (purchase) is valid: the SDK must not apply the collector's name pattern locally.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

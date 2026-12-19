@@ -1,7 +1,7 @@
 {
   "name": "backend/identify-ops",
   "tier": "backend",
-  "description": "identify with traits and every operator (wire.md §4a, verbs.md identify). tr and op travel side by side. Keys are sent exactly as given: the collector normalises them, so Signup_Source is not lower-cased on the wire. A backend builder always sends an append/union/remove operand as an array, and unset keeps call order. The call draws ten random bytes like every state verb (event-id.md).",
+  "description": "identify with traits and every operator. tr and op travel side by side. Keys are sent exactly as given: the collector normalises them, so Signup_Source is not lower-cased on the wire. A backend builder always sends an append/union/remove operand as an array, and unset keeps call order. The call draws ten random bytes like every state verb.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",

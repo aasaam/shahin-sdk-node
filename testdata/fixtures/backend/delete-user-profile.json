@@ -1,7 +1,7 @@
 {
   "name": "backend/delete-user-profile",
   "tier": "backend",
-  "description": "deleteUserProfile (backend only, wire.md §4b) sends m=user_delete with u, the request-level id and ts, and ar; no tr, no op, no g. A blank user id drops the call and draws no random bytes. The collector accepts it only from a verified request.",
+  "description": "deleteUserProfile (backend only) sends m=user_delete with u, the request-level id and ts, and ar; no tr, no op, no g. A blank user id drops the call and draws no random bytes. The collector accepts it only from a verified request.",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",
