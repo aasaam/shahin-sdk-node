@@ -1,7 +1,7 @@
 {
   "name": "backend-delivery/concurrency-one-is-head-of-line",
   "tier": "backend",
-  "description": "maxInFlight 1 is strictly serial: one request at a time and head-of-line across the whole client, whatever the keys (at K = 1 every request also carries the client key). Same calls and bytes as backend-delivery/concurrent-pending-key-others-proceed, retryMaxAttempts 2. Flush 1: A1 (user-1) gets two 503s and is pending; B1, A2 and B2 are pending behind it, never attempted, although B1 and B2 belong to user-2 (pending 4). Flush 2: A1, B1, A2, B2 in call order (the scripted responses are used up, so each gets a 200). Catches: an SDK that applies per-key order at K = 1 (it sends B1 and B2 in flush 1).",
+  "description": "maxInFlight 1 is strictly serial: one request at a time and head-of-line across the whole client, whatever the keys (at maxInFlight 1 every request also holds one extra key shared by the whole client, so a pending request blocks every later one). Same calls and bytes as backend-delivery/concurrent-pending-key-others-proceed, retryMaxAttempts 2. Flush 1: A1 (user-1) gets two 503s and is pending; B1, A2 and B2 are pending behind it, never attempted, although B1 and B2 belong to user-2 (pending 4). Flush 2: A1, B1, A2, B2 in call order (the scripted responses are used up, so each gets a 200). Catches: an SDK that applies per-key order at maxInFlight 1 (it sends B1 and B2 in flush 1).",
   "given": {
     "collectorUrl": "https://collector.test/",
     "apiKey": "000000000000",
