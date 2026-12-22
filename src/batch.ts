@@ -50,7 +50,7 @@ export interface TrackCall {
 }
 
 /** @internal */
-/** An `identify` call: `u` required, `tr`/`op` only when given, `g` the ambient groups when non-empty. */
+/** An `identify` call: `u` required, `tr`/`op` only when given. The client never sets `g`: identify sends no groups. */
 export interface IdentifyCall extends StateBase {
   readonly kind: 'identify';
   readonly u: string;

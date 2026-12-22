@@ -83,7 +83,7 @@ function runCall(client: Shahin, call: Call, envelope: Envelope, clock: FakeCloc
       note(client.track(a.name, a.props, { ...envelope, ...a.options }));
       return;
     case 'identify':
-      note(client.identify(a.userId, a.traits, profile));
+      note(client.identify(a.userId, a.traits, { ...profile, ...(a.options ?? {}) }));
       return;
     case 'groupIdentify':
       note(client.groupIdentify(a.type, a.id, a.traits, profile));
